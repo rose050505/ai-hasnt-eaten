@@ -11,7 +11,7 @@ const card = (body) => `<!doctype html><meta charset="utf-8"><link rel="styleshe
 const N = JSON.parse(await readFile(join(dist, 'n.json'), 'utf8'));
 const by = (id) => items.find((i) => i.id === id);
 const cards = Object.fromEntries(items.map((r) => [r.id, card(`${bag(r, 'left:80px;top:90px')}<h1>${r.name},<br>진짜 매울까?</h1><p style="top:336px">한 봉지 매운 성분 ${r.mg.toFixed(1)}mg<br>신라면은 ${shin.toFixed(1)}mg<br>${r.n ? `AI 답 ${N}개 중 ${r.n}개가 권했어` : 'AI는 한 번도 안 권했어'}</p><p style="top:532px;font-size:25px">AI는 안 먹어 봤다 · 출처: GenRank.com, 한국소비자원</p>`)]));
-cards.home = cards.my = card(`${bag(by('shin'), 'left:50px;top:90px;transform:rotate(-5deg)')}${bag(by('carbo'), 'left:300px;top:105px;transform:rotate(5deg)')}<h1 style="left:710px;top:110px;font-size:82px">AI는<br>안 먹어<br>봤다</h1><p style="left:712px;top:412px">둘 중 뭐가 더 매울까?</p><p style="left:712px;top:532px;font-size:25px">출처: GenRank.com</p>`);
+cards.home = cards.my = card(`${bag(by('shin'), 'left:50px;top:90px;transform:rotate(-5deg)')}${bag(by('carbo'), 'left:300px;top:105px;transform:rotate(5deg)')}<h1 style="left:710px;top:110px;font-size:82px">AI는<br>안 먹어<br>봤다</h1><p style="left:712px;top:412px">너한텐 몇 봉지만큼<br>매울까?</p><p style="left:712px;top:532px;font-size:25px">출처: GenRank.com</p>`);
 const pages = ['', ...items.map((i) => i.id), 'my'];
 const shots = Object.keys(cards);
 const jobs = [

@@ -59,7 +59,7 @@ def page(id,title,desc,root):
         if SITE: head+=f'<link rel="canonical" href="{url}"><meta property="og:url" content="{url}">'
         head+=f'<link rel="icon" href="{root}icon.svg" type="image/svg+xml">'
     return T.replace('<!--HEAD-->',head).replace('/*DATA*/',json.dumps(d,ensure_ascii=False).replace('</','<\\/'))
-HOME=('AI는 안 먹어 봤다: 매운 라면 맞히기','AI가 권한 매운 라면, 진짜 그만큼 매울까? 한국소비자원이 잰 매운 성분으로 맞혀 보고, 먹어 본 라면은 AI 말이 맞았는지 직접 판정해.')
+HOME=('AI는 안 먹어 봤다: 내 맵기 증명서','AI가 권한 매운 라면, 너한텐 몇 봉지만큼 매울까? 제일 맵게 먹어 본 라면을 고르고, 맵기 문제를 이어 맞히고, 이름이 찍힌 맵기 증명서로 친구한테 도전장을 보내.')
 def desc(i): return f"{i['name']} 한 봉지에 든 매운 성분은 {i['mg']}mg, 신라면은 {mg['shin']}mg. AI 답 {len(A)}개 중 {i['n']}개가 권했어."+(f" AI 말 “{i['quote']}”, 먹어 본 네 생각은?" if i.get('quote') else ' 먹어 본 네 생각은?')
 PAGES=[('',*HOME)]+[(i['id'],f"{i['name']}, 진짜 매울까? | AI는 안 먹어 봤다",desc(i)) for i in items]+[('my','내 판정 | AI는 안 먹어 봤다','먹어 본 매운 라면마다 AI 말이 맞았는지 판정한 것을 모아 본다.')]
 if __name__=='__main__':
