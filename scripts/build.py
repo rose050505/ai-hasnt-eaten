@@ -2,11 +2,11 @@
 # AI 인용은 사람이 고른 것이다. 저장소에는 답 원문이 없으니, 원문과 맞는지는 원문이 있는 곳에서 QUOTES 로 확인한다.
 import json,glob,re,os,collections,shutil
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-A=[];W=[];per=[];asked=0;SL=collections.defaultdict(collections.Counter);yeul=0
+A=[];W=[];per=[];asked=0;AIS=set();ASK=set();SL=collections.defaultdict(collections.Counter);yeul=0
 for f in sorted(glob.glob('data/weeks/*.json')):
     d=json.load(open(f)); W.append(d['week']); per.append(len(d['answers']))
     for a in d['answers']:
-        A.append((d['week'],[e['name'] for e in a['names']])); yeul+=a.get('yeul',False); asked+=a.get('ask',False)
+        A.append((d['week'],[e['name'] for e in a['names']])); yeul+=a.get('yeul',False); asked+=a.get('ask',False); AIS.add(a['ai']); a.get('ask') and ASK.add(a['ai'])
         for e in a['names']: SL[e['name']][e['slug']]+=1
 assert W and len(set(W))==len(W) and all(per)
 day=lambda w:f'{int(w[5:7])}월 {int(w[8:])}일'
@@ -21,7 +21,7 @@ I=[('jin','진라면 매운맛','진라면',None,2.7,0,'#f08a24','#1b1512','#d94
 ('chamkkae','참깨라면 볶음면','참깨',None,3.4,1,'#e9b949','#1b1512','#c96a20',None),
 ('1963','삼양1963','1963',None,3.9,0,'#f7efe0','#b3261a','#d9640f',None),
 ('samyang','삼양라면 매운맛','삼양라면','1963',4.3,0,'#ee5a24','#fff','#cf2a0c',q('2026-12-27','serpapi/naver-ai-mode','매운 국물 라면을 찾을 때 고르기 좋은 기본형','네이버 AI탭')),
-('carbo','까르보불닭','까르보',None,5.1,1,'#f59cb8','#3b0f1e','#f3a184',q('2026-12-27','openai','맵찔이면 까르보불닭','ChatGPT')),
+('carbo','까르보불닭','까르보','볶음탕',5.1,1,'#f59cb8','#3b0f1e','#f3a184',q('2026-12-27','openai','맵찔이면 까르보불닭','ChatGPT')),
 ('shin-dry','신라면 볶음면','신라면 볶음면',None,5.4,1,'#a3151b','#ffd21f','#c22a10',q('2026-12-20','anthropic','불닭볶음면 다음으로 높은 매운맛 수치','Claude')),
 ('red','신라면 더 레드','신라면 더 ?레드','큰사발',8.7,0,'#7d0b10','#fff','#b81408',q('2026-12-06','anthropic','국물 라면 중 매운맛 상위권','Claude')),
 ('buldak','불닭볶음면','불닭','까르보|핵|로제|3배|2배',9.5,1,'#26211f','#ff5a36','#a30f06',q('2026-12-27','anthropic','확실히 매운 맛을 원하는 경우: 불닭볶음면이 가장 무난한 선택','Claude')),
@@ -36,13 +36,15 @@ norm=lambda n: re.sub(r'^(농심|오뚜기|팔도|삼양식품|삼양|아름|하
 rest=collections.OrderedDict()
 for w,a in A:
     for n in a:
-        if not any(hit(p,no,n) for _,_,p,no,*_ in I): rest.setdefault(norm(n),None)
+        if '볶음탕' not in n and not any(hit(p,no,n) for _,_,p,no,*_ in I): rest.setdefault(norm(n),None)
 others=[dict(name=n,n=sum(w),w=w,new=len(W)>1 and not any(w[:-1])) for n in rest for w in [weeks(lambda x:norm(x)==n and not any(hit(p,no,x) for _,_,p,no,*_ in I))]]
 others.sort(key=lambda o:(-o['new'],-o['n'],o['name']))
 mg={i['id']:i['mg'] for i in items}; x=lambda a,b:f'{mg[a]/mg[b]:.1f}'
 # 문제 16개. 모두 AI가 실제로 한 말에서 나왔다. trap: 그 말만 믿으면 고르게 되는 쪽 ('=' 는 똑같다), None 이면 AI 말이 맞은 것. lv: 1 쉬움 ~ 3 아슬아슬
 g6='serpapi/google'; go='구글 AI 개요'; nv='serpapi/naver-ai-overv'; no='네이버 AI 브리핑'
-duels=[dict(pair=a,trap=t,lv=l,say=s,**q(*k)) for a,t,l,s,k in [
+# SOFT: AI가 두 라면의 맵기를 직접 견준 말은 아닌 것. 「속았다」고 하지 않는다
+SOFT={('yeul','buldak'),('yeul','red'),('shin','carbo'),('toomba','carbo'),('shin','samyang')}
+duels=[dict(pair=a,trap=t,lv=l,say=s,soft=tuple(a) in SOFT,**q(*k)) for a,t,l,s,k in [
 (['red','shin'],None,1,f"AI 말대로 더 레드야. 스프 1kg끼리는 1.8배, 한 봉지로는 {x('red','shin')}배나 돼.",('2026-12-13','anthropic','신라면 더레드: 일반 신라면보다 훨씬 맵습니다','Claude')),
 (['yeul','buldak'],'=',1,f"둘 다 극강 매운맛 시장에서 1, 2위로 묶였는데, 매운 성분은 불닭이 {x('buldak','yeul')}배야.",('2026-12-27','anthropic',"삼양식품의 '불닭볶음면'이 34.9%로 1위였고, 오뚜기 '열라면(33.1%)'이 뒤를 이었습니다",'Claude')),
 (['carbo','buldak'],None,1,f"불닭이 까르보불닭의 {x('buldak','carbo')}배야. 크림 넣은 쪽이 정말 덜 매워.",('2026-12-27','openai','크리미하고 덜 맵게: 까르보불닭','ChatGPT')),
@@ -65,7 +67,7 @@ for d in duels:
     a,c=d['pair']; top='=' if mg[a]==mg[c] else max(d['pair'],key=mg.get); assert d['trap']!=top,d
 assert mg['shin']==mg['yeul'] and all(p in mg for d in duels for p in d['pair']) and len(mg)==12
 diff=[dict(id=i['id'],name=i['name'],a=i['w'][-2],b=i['w'][-1]) for i in items if len(W)>1 and i['w'][-1]!=i['w'][-2]]; diff.sort(key=lambda o:(-abs(o['b']-o['a']),o['name']))
-D=dict(asked=asked,diff=diff,items=items,duels=duels,others=others,N=len(A),per=per,late=not json.load(open('data/status.json'))['ok'],weeks=[day(w) for w in W],first=W[0],last=W[-1],me='shin',gen='https://www.genrank.com/ko-kr/q/food-instant-best-spicy-ramen',kca='https://www.korea.kr/briefing/pressReleaseView.do?newsId=156788558')
+D=dict(asked=asked,ais=len(AIS),askers=sorted(ASK),diff=diff,items=items,duels=duels,others=others,N=len(A),per=per,late=not json.load(open('data/status.json'))['ok'],weeks=[day(w) for w in W],first=W[0],last=W[-1],me='shin',gen='https://www.genrank.com/ko-kr/q/food-instant-best-spicy-ramen',kca='https://www.korea.kr/briefing/pressReleaseView.do?newsId=156788558')
 T=open('template.html').read(); assert T.count('/*DATA*/')==1 and T.count('<!--HEAD-->')==1
 SITE=os.environ.get('SITE_URL','').rstrip('/'); SITE+='/' if SITE else ''
 esc=lambda s:s.replace('&','&amp;').replace('"','&quot;').replace('<','&lt;')
