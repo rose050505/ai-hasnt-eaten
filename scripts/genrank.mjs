@@ -21,6 +21,8 @@ export function client({ key, base = 'https://www.genrank.com/api/v2', fetchImpl
   };
 }
 
+// 먹는 사람이 평소 얼마나 맵게 먹는지 되물은 답인가
+const ASK = /평소[^\n]{0,12}맵기/;
 const CLAIM = '신라면보다 더 매운 느낌';
 /** 답 원문은 남기지 않는다. 어느 AI가 어떤 라면 이름을 불렀는지와 열라면 문장이 있었는지만 남긴다. */
 export const slim = (b) => ({
@@ -28,6 +30,7 @@ export const slim = (b) => ({
   answers: b.responses.filter((r) => r.response_text).map((r) => ({
     ai: service(r.model_id),
     ...(service(r.model_id) === '네이버 AI 브리핑' ? { yeul: r.response_text.replace(/[*`]/g, '').includes(CLAIM) } : {}),
+    ...(ASK.test(r.response_text) ? { ask: true } : {}),
     names: (r.entities || []).filter((e) => !e.role || e.role === 'answer').map((e) => ({ name: e.name, slug: e.slug })),
   })),
 });
