@@ -15,7 +15,7 @@ cards.home = cards.my = card(`${bag(by('shin'), 'left:50px;top:90px;transform:ro
 const pages = ['', ...items.map((i) => i.id), 'my'];
 const shots = Object.keys(cards);
 const jobs = [
-  ...pages.map((p) => async (k) => { const f = join(dist, p, 'index.html'); const { stdout } = await chrome(k, '--dump-dom', 'file://' + f); if (!/AI 답 \d+개/.test(stdout) || !stdout.includes('</html>')) throw new Error('덜 그려짐: ' + p); await writeFile(f, stdout); }),
+  ...pages.map((p) => async (k) => { const f = join(dist, p, 'index.html'); const { stdout } = await chrome(k, '--dump-dom', 'file://' + f); if (!/AI 답 \d+개/.test(stdout) || !stdout.includes('</html>')) throw new Error('덜 그려짐: ' + p); await writeFile(f, stdout.replace(/(<link rel="stylesheet" )media="all"/, '$1media="print"')); }),
   ...shots.map((id) => async (k) => { const h = join(tmp, id + '.html'), o = join(dist, 'og', id + '.png'); await writeFile(h, cards[id]); await chrome(k, '--window-size=1200,630', `--screenshot=${o}`, 'file://' + h); if ((await stat(o)).size < 15000) throw new Error('빈 그림: ' + id); }),
 ];
 let n = 0; await Promise.all([0, 1, 2, 3].map(async (k) => { while (n < jobs.length) await jobs[n++](k); }));
