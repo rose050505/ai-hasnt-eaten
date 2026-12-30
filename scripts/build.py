@@ -11,7 +11,10 @@ for f in sorted(glob.glob('data/weeks/*.json')):
 assert W and len(set(W))==len(W) and all(per)
 day=lambda w:f'{int(w[5:7])}월 {int(w[8:])}일'
 QUOTES=[]
-def q(week,model,s,who): QUOTES.append((week,model,s)); return dict(quote=s,who=f'{who}, {day(week)} 측정 주')
+def q(week,model,s,who):
+    parts=[('',s)] if isinstance(s,str) else s
+    for _,t in parts: QUOTES.append((week,model,t))
+    return dict(quote=s if isinstance(s,str) else '',parts=[] if isinstance(s,str) else s,who=f'{who}, {day(week)} 측정 주')
 # id, 이름, 이름 찾는 꼴, 뺄 꼴, 한 봉지 캡사이신류 mg, 볶음면, 색 셋, AI 말
 # mg: 한국소비자원 보도자료 9쪽 표 (2026-11-10). 봉지라면만 쟀으니 큰사발 · 극한체험 같은 다른 제품은 뺀다
 I=[('jin','진라면 매운맛','진라면',None,2.7,0,'#f08a24','#1b1512','#d9480f',q('2026-12-20','serpapi/google','부담 없이 즐기기 좋은 매운맛','구글 AI 개요')),
@@ -20,7 +23,7 @@ I=[('jin','진라면 매운맛','진라면',None,2.7,0,'#f08a24','#1b1512','#d94
 ('yeul','열라면','열라면','마열',3.2,0,'#b3261a','#ffe08a','#d9300f',q('2026-12-27','serpapi/naver-ai-overv','신라면보다 더 매운 느낌','네이버 AI 브리핑')),
 ('chamkkae','참깨라면 볶음면','참깨',None,3.4,1,'#e9b949','#1b1512','#c96a20',None),
 ('1963','삼양1963','1963',None,3.9,0,'#f7efe0','#b3261a','#d9640f',None),
-('samyang','삼양라면 매운맛','삼양라면','1963',4.3,0,'#ee5a24','#fff','#cf2a0c',q('2026-12-27','serpapi/naver-ai-mode','매운 국물 라면을 찾을 때 고르기 좋은 기본형','네이버 AI탭')),
+('samyang','삼양라면 매운맛','삼양라면','1963',4.3,0,'#ee5a24','#fff','#cf2a0c',q('2026-12-20','anthropic','매운맛이 과하지 않으면서 감칠맛이 있어 입문용으로 무난합니다','Claude')),
 ('carbo','까르보불닭','까르보','볶음탕',5.1,1,'#f59cb8','#3b0f1e','#f3a184',q('2026-12-27','openai','맵찔이면 까르보불닭','ChatGPT')),
 ('shin-dry','신라면 볶음면','신라면 볶음면',None,5.4,1,'#a3151b','#ffd21f','#c22a10',q('2026-12-20','anthropic','불닭볶음면 다음으로 높은 매운맛 수치','Claude')),
 ('red','신라면 더 레드','신라면 더 ?레드','큰사발',8.7,0,'#7d0b10','#fff','#b81408',q('2026-12-06','anthropic','국물 라면 중 매운맛 상위권','Claude')),
@@ -43,21 +46,21 @@ mg={i['id']:i['mg'] for i in items}; x=lambda a,b:f'{mg[a]/mg[b]:.1f}'
 # 문제 16개. 모두 AI가 실제로 한 말에서 나왔다. trap: 그 말만 믿으면 고르게 되는 쪽 ('=' 는 똑같다), None 이면 AI 말이 맞은 것. lv: 1 쉬움 ~ 3 아슬아슬
 g6='serpapi/google'; go='구글 AI 개요'; nv='serpapi/naver-ai-overv'; no='네이버 AI 브리핑'
 # SOFT: AI가 두 라면의 맵기를 직접 견준 말은 아닌 것. 「속았다」고 하지 않는다
-SOFT={('yeul','buldak'),('yeul','red'),('shin','carbo'),('toomba','carbo'),('shin','samyang')}
+SOFT={('yeul','red'),('shin','carbo'),('toomba','carbo'),('shin','samyang')}
 duels=[dict(pair=a,trap=t,lv=l,say=s,soft=tuple(a) in SOFT,**q(*k)) for a,t,l,s,k in [
 (['red','shin'],None,1,f"AI 말대로 더 레드야. 스프 1kg끼리는 1.8배, 한 봉지로는 {x('red','shin')}배나 돼.",('2026-12-13','anthropic','신라면 더레드: 일반 신라면보다 훨씬 맵습니다','Claude')),
-(['yeul','buldak'],'=',1,f"둘 다 극강 매운맛 시장에서 1, 2위로 묶였는데, 매운 성분은 불닭이 {x('buldak','yeul')}배야.",('2026-12-27','anthropic',"삼양식품의 '불닭볶음면'이 34.9%로 1위였고, 오뚜기 '열라면(33.1%)'이 뒤를 이었습니다",'Claude')),
+(['yeul','buldak'],None,1,f"AI 말대로야. 확실히 매운 쪽으로는 불닭을 권했는데, 정말 열라면의 {x('buldak','yeul')}배야.",('2026-12-27','anthropic','매운맛이 처음이거나 적당히 원하는 경우: 신라면이나 열라면이 무난합니다','Claude')),
 (['carbo','buldak'],None,1,f"불닭이 까르보불닭의 {x('buldak','carbo')}배야. 크림 넣은 쪽이 정말 덜 매워.",('2026-12-27','openai','크리미하고 덜 맵게: 까르보불닭','ChatGPT')),
-(['yeul','red'],'=',1,f"AI는 둘을 나란히 불렀는데, 더 레드가 {x('red','yeul')}배야. 열라면은 신라면이랑 똑같거든.",('2026-12-20','anthropic','확실히 맵게 먹고 싶으면: 신라면 더 레드, 열라면, 틈새라면 빨계떡','Claude')),
+(['yeul','red'],'=',1,f"AI는 둘을 나란히 불렀는데, 더 레드가 {x('red','yeul')}배야.",('2026-12-20','anthropic','확실히 맵게 먹고 싶으면: 신라면 더 레드, 열라면, 틈새라면 빨계떡','Claude')),
 (['samyang','buldak'],'samyang',2,f"한 봉지로 재면 불닭이 {x('buldak','samyang')}배야. AI는 스프 1kg에 든 양으로 줄을 세워서 순서가 뒤집혔어.",('2026-12-27','anthropic','삼양라면 매운맛(305mg/kg)과 불닭볶음면(285mg/kg)이 각각 3위와 4위','Claude')),
 (['shin-dry','buldak'],None,2,f"볶음면 가운데 둘째가 맞아. 그래도 불닭이 {x('buldak','shin-dry')}배나 돼.",('2026-12-20','anthropic','농심 신라면 볶음면: 불닭볶음면 다음으로 높은 매운맛 수치','Claude')),
 (['shin','carbo'],'shin',2,f"까르보불닭에 매운 성분이 {x('carbo','shin')}배 들었어. 불닭보다는 순해도 신라면보다는 세.",('2026-12-27','openai','맵찔이면 까르보불닭','ChatGPT')),
 (['toomba','carbo'],'=',2,f"AI는 둘 다 순하다고 묶었는데, 까르보불닭이 툼바의 {x('carbo','toomba')}배야.",('2026-12-20','google/','매운 걸 잘 못 드신다면 까르보 불닭이나 신라면 툼바 계열로 부드럽게 시작하기 좋습니다','Gemini')),
-(['yeul','carbo'],'yeul',2,f"AI가 매긴 단계는 열라면 3, 까르보 2. 한 봉지로 재면 거꾸로 까르보불닭이 {x('carbo','yeul')}배야.",('2026-12-20',g6,'2단계 (169mg/kg)',go+'가 까르보불닭에 매긴 단계')),
+(['yeul','carbo'],'yeul',2,f"소비자원 단계는 스프 1kg으로 나눈 거야. 볶음면은 스프가 많아서, 한 봉지로 재면 거꾸로 까르보불닭이 {x('carbo','yeul')}배야.",('2026-12-20',g6,[('열라면','3단계 (232mg/kg)'),('까르보불닭','2단계 (169mg/kg)')],go+'가 옮긴 소비자원 단계')),
 (['shin','samyang'],'=',3,f"AI는 둘 다 처음 먹기 좋다고 묶었는데, 삼양라면 매운맛이 {x('samyang','shin')}배야.",('2026-12-20','anthropic','처음 도전하거나 덜 자극적인 맛을 원하면: 신라면이나 삼양라면 매운맛','Claude')),
-(['shin','shin-dry'],'shin',3,f"스프 1kg으로는 신라면(256mg)이 더 높아. 볶음면은 스프가 많아서 한 봉지로는 {x('shin-dry','shin')}배야.",('2026-12-20','anthropic',"농심 '신라면 볶음면'이 222mg/kg으로 뒤를 이었고",'Claude')),
-(['red','buldak'],'red',3,f"스프 1kg으로는 더 레드(453mg)가 훨씬 높아. 그런데 한 봉지에는 불닭이 {x('buldak','red')}배 들었어.",('2026-12-20',g6,'4단계 (285mg/kg)',go+'가 불닭볶음면에 매긴 단계')),
-(['buldak','teumsae'],'buldak',3,f"AI가 본 스코빌 값은 틈새라면이 9,416으로 더 낮아. 소비자원이 재 보니 아슬아슬하게 틈새라면이야.",('2026-12-27',nv,'약 10,000 SHU 내외',no+'의 불닭볶음면 이야기')),
+(['red','teumsae'],None,3,f"AI가 옮긴 순서가 맞아. 스프 1kg끼리는 1.4배인데, 한 봉지로는 {x('teumsae','red')}배로 확 좁혀져.",('2026-12-20',g6,[('틈새라면 빨계떡','4단계 (650mg/kg)'),('신라면 더 레드','4단계 (453mg/kg)')],go+'가 옮긴 소비자원 단계')),
+(['red','buldak'],'red',3,f"스프 1kg으로는 더 레드가 훨씬 높아. 그런데 볶음면은 스프가 많아서, 한 봉지에는 불닭이 {x('buldak','red')}배 들었어.",('2026-12-20',g6,[('신라면 더 레드','4단계 (453mg/kg)'),('불닭볶음면','4단계 (285mg/kg)')],go+'가 옮긴 소비자원 단계')),
+(['buldak','teumsae'],'buldak',3,"스코빌 값으로는 불닭이 높은데, 소비자원이 한 봉지를 재 보니 아슬아슬하게 틈새라면이야.",('2026-12-27',nv,[('불닭볶음면','약 10,000 SHU 내외'),('틈새라면','9,416 SHU 내외')],no)),
 (['yeul','shin'],'yeul',3,f"둘 다 {mg['shin']}mg이야. 네이버 AI는 {len(W)}주 가운데 {yeul}주나 이렇게 말했어.",('2026-12-27',nv,'신라면보다 더 매운 느낌',no+'의 열라면 이야기')),
 (['toomba','shin'],None,3,f"AI 말대로 툼바가 순해. 그런데 신라면 {mg['shin']}mg, 툼바 {mg['toomba']}mg이라 거의 비슷해.",('2026-12-27','google/','자극적이지 않으면서도 부드럽게 매콤한 맛','Gemini의 신라면 툼바 이야기')),
 (['jin','toomba'],None,3,f"툼바가 아주 조금 더 많아. 진라면은 12개 가운데 제일 순해.",('2026-12-20',g6,'부담 없이 즐기기 좋은 매운맛',go+'의 진라면 이야기'))]]
